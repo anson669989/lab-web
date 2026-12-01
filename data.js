@@ -106,7 +106,7 @@ window.LAB = {
       { year: "1999", zh: "國立臺灣大學 化學工程 學士", en: "B.S., Chemical Engineering, National Taiwan University" },
     ],
     experience: [
-      { year: "2016 –", zh: "國立臺灣科技大學 材料科學與工程系（副教授起，現任教授）", en: "Dept. of Materials Science and Engineering, NTUST (Associate Professor, now Professor)" },
+      { year: "2016 –", zh: "國立臺灣科技大學 材料科學與工程系 副教授、教授（現職）", en: "Associate Professor, then Professor, Materials Science and Engineering, NTUST (current)" },
       { year: "2014 – 2016", zh: "國立臺灣科技大學 材料科學與工程系 助理教授", en: "Assistant Professor, Materials Science and Engineering, NTUST" },
       { year: "2009 – 2014", zh: "國立臺北科技大學 化學工程與生物科技系 助理教授", en: "Assistant Professor, Chemical Engineering and Biotechnology, Taipei Tech" },
       { year: "2009", zh: "國立高雄應用科技大學 模具工程系 助理教授", en: "Assistant Professor, Mold and Die Engineering, KUAS" },
@@ -115,7 +115,7 @@ window.LAB = {
     service: [
       { zh: "Cellular Polymers（SCI 期刊）編輯委員暨副主編", en: "Editorial Board and Associate Editor, Cellular Polymers" },
       { zh: "Polymers 期刊 Topic Content Editor", en: "Topic Content Editor, Polymers" },
-      { zh: "SPE ANTEC 2016 TPMF／IMD 聯合場次主持人", en: "Session Moderator, SPE ANTEC 2016, TPMF and IMD Joint Division" },
+      { zh: "SPE ANTEC 2016 會議主持人（TPMF／IMD 聯合場次）", en: "Session Moderator, SPE ANTEC 2016, TPMF and IMD Joint Division" },
     ],
   },
 
@@ -128,19 +128,24 @@ window.LAB = {
     { group: { zh: "畢業校友", en: "Alumni" }, people: [] },
   ],
 
+  // 依系網原文整理；系網未標年份者 year 留空，排在最後
   honors: [
-    { year: "2018", zh: "PPS-34（臺北）最佳壁報獎（學生：劉威翔、黃彥銘）", en: "Best Poster Award, PPS-34, Taipei" },
+    { year: "2018", zh: "第三十四屆國際高分子加工學會年會（PPS-34，臺北）最佳海報獎（指導學生：劉威翔、黃彥銘）", en: "Best Poster Award, Polymer Processing Society 34 (PPS-34), Taipei (students: Wei-Hsiang Liu, Yen-Ming Huang)" },
     { year: "2017", zh: "國立臺灣科技大學 年輕學者研究獎", en: "Outstanding Young Scholar Award, NTUST" },
-    { year: "2017", zh: "科技部產學成果發表會 應用型口頭發表優等獎", en: "Excellent Oral Presentation Award (applied), MOST University–Industry Symposium" },
-    { year: "2017", zh: "高分子學會年會 高分子加工組 壁報佳作（指導教授）", en: "Honorable Mention Poster, Polymer Processing Division, Polymer Society Annual Meeting (advisor)" },
-    { year: "2016", zh: "Polymer（英國）審稿傑出貢獻", en: "Outstanding Contribution in Reviewing, Polymer (UK)" },
-    { year: "2016", zh: "SPE 臺灣分會第十屆論文競賽 佳作（指導教授）", en: "Honorable Mention, 10th SPE Taiwan Section Paper Competition (advisor)" },
-    { year: "2016", zh: "高分子學會年會 高分子加工組 壁報佳作（指導教授）", en: "Honorable Mention Poster, Polymer Processing Division, Polymer Society Annual Meeting (advisor)" },
-    { year: "2015", zh: "高分子學會年會 高分子加工組 優秀壁報第一名、第二名（指導教授）", en: "1st and 2nd Place Posters, Polymer Processing Division, Polymer Society Annual Meeting (advisor)" },
-    { year: "2015", zh: "科技部產學成果發表會 化工與材料領域 優秀壁報獎", en: "Outstanding Poster Award, MOST University–Industry Symposium" },
-    { year: "2011", zh: "高分子學會年會 學生口頭發表佳作（指導教授）", en: "Honorable Mention, Student Oral Competition, Polymer Society Annual Meeting (advisor)" },
-    { year: "2007", zh: "國科會 96 年度補助博士後研究人員赴國外研究", en: "NSC Postdoctoral Research Abroad Program" },
-    { year: "2005 – 2007", zh: "駐美國臺北經濟文化代表處 學術會議旅費補助", en: "Academic Conference Travel Grant, TECRO in the U.S." },
+    { year: "2017", zh: "科技部產學合作成果發表會 應用型口頭報告優良獎（化工與材料組）", en: "Oral Presentation Award, MOST University–Industry Collaboration Project Symposium, Chemical Engineering and Materials Science Division" },
+    { year: "2017", zh: "高分子年會海報競賽 高分子加工組 佳作（指導教授）", en: "Honorable Mention Poster Award, Polymer Processing Division, Annual Meeting of the Polymer Society (thesis advisor)" },
+    { year: "2016", zh: "Polymer（英國）審查傑出貢獻獎", en: "Outstanding Contribution in Reviewing, Polymer (UK)" },
+    { year: "2016", zh: "第十屆塑膠材料應用及技術論文競賽 佳作（指導教授）", en: "Honorable Mention, 10th Annual Research Paper Competition, SPE Taiwan Section (thesis advisor)" },
+    { year: "2016", zh: "高分子年會海報競賽 高分子加工組 佳作（指導教授）", en: "Honorable Mention Poster Award, Polymer Processing Division, Annual Meeting of the Polymer Society (thesis advisor)" },
+    { year: "2015", zh: "高分子年會海報競賽 高分子加工組 傑出獎（第一名、第二名）", en: "Distinguished Poster Awards, 1st and 2nd Prize, Polymer Processing Division, Annual Meeting of the Polymer Society" },
+    { year: "2015", zh: "科技部工程司產學合作計畫成果發表暨績效考評會 海報傑出獎（化工與材料組）", en: "Distinguished Poster Award, MOST University–Industry Collaboration Project Symposium, Chemical Engineering and Materials Science Division" },
+    { year: "2011", zh: "高分子年會 口頭論文報告佳作（指導教授）", en: "Honorable Mention, Student Oral Competition, Annual Meeting of the Polymer Society (thesis advisor)" },
+    { year: "2007", zh: "國科會 96 年度補助赴海外研究", en: "Postdoctoral Research Abroad Program, National Science Council" },
+    { year: "2005 – 2007", zh: "駐美國臺北經濟文化代表處文化組 學術會議旅費補助", en: "Academic Conference Travel Grant, Cultural Division, TECRO in the U.S." },
+    { year: "", zh: "第七屆塑膠材料應用及技術論文競賽 佳作", en: "Honorable Mention, 7th Annual Research Paper Competition, SPE Taiwan Section" },
+    { year: "", zh: "第六屆塑膠材料應用及技術論文競賽 佳作", en: "Honorable Mention, 6th Annual Research Paper Competition, SPE Taiwan Section" },
+    { year: "", zh: "第一屆塑膠材料應用及加工論文競賽 佳作", en: "Honorable Mention, 1st Annual Research Paper Competition, SPE Taiwan Section" },
+    { year: "", zh: "Association of Chinese Professionals at West Virginia 學生研究論文競賽 第一名", en: "1st Place, Association of Chinese Professionals at West Virginia Student Research Paper Competition" },
   ],
 
   // ---------- 論文 ----------
@@ -149,17 +154,18 @@ window.LAB = {
   publications: [
     {
       year: 2018,
-      authors: "劉威翔、黃彥銘、葉樹開",
+      authors: "劉威翔、黃彥銘（指導教授：葉樹開）",
       title: "Thermal Properties of Polyamide 6 Blends and Its Potential for Bead Foam Applications",
       venue: "34th International Conference of the Polymer Processing Society (PPS-34), Taipei",
-      note: { zh: "最佳壁報獎", en: "Best Poster Award" },
+      note: { zh: "最佳海報獎", en: "Best Poster Award" },
       link: "",
     },
     {
       year: 2007,
-      authors: "S.-K. Yeh et al.",
-      title: "Synergistic Effect of PP-g-MA and SEBS-g-MA on Polypropylene Based Wood Plastic Composites Reinforced with Nanoclay",
-      venue: "", // TODO：補上期刊名稱
+      authors: "", // 系網未列作者
+      title: "Synergistic Effect of PP-g-MA and SEBS-g-MA on Polypropylene based Wood Plastic Composites Reinforced with Nanoclay",
+      // TODO：系網只列出此研究曾獲網站報導，未列期刊；找到期刊出處後請改寫 venue
+      venue: { zh: "曾獲 Omnexus（2007/9/23）與 SpecialChem 中文站（2007/9/27）報導", en: "Featured by Omnexus (Sep 23, 2007) and SpecialChem China (Sep 27, 2007)" },
       link: "",
     },
   ],
@@ -215,8 +221,8 @@ window.LAB = {
     mapEmbed:
       "https://www.google.com/maps?q=%E5%9C%8B%E7%AB%8B%E8%87%BA%E7%81%A3%E7%A7%91%E6%8A%80%E5%A4%A7%E5%AD%B8%E5%B7%A5%E7%A8%8B%E4%B8%80%E9%A4%A8&output=embed",
     join: {
-      zh: "歡迎化學、材料、化工、機械與物理背景的碩士生、博士生與大學部專題生加入，也歡迎國際學生。請來信附上簡歷、成績單與有興趣的研究主題。",
-      en: "We welcome M.S., Ph.D. and undergraduate students from chemistry, materials, chemical engineering, mechanical engineering and physics, including international students. Email a CV, transcript and the topic you'd like to work on.",
+      zh: "實驗室歡迎化學、材料、化工、機械與物理背景的同學，也歡迎國際學生。對研究主題有興趣，請來信與葉老師聯絡。",
+      en: "The lab welcomes students with chemistry, materials science, chemical engineering, mechanical engineering and physics backgrounds, including international students. If our research interests you, email Prof. Yeh.",
     },
   },
 };

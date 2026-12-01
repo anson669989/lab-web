@@ -108,55 +108,83 @@
     return '<svg class="art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">' + inner + "</svg>";
   }
   var ART = {
+    // 石墨烯奈米片／高分子泡材（微米尺度截面）：奈米片分散在高分子基材中，
+    // 發泡時受雙軸拉伸，靠近泡孔壁的奈米片會沿孔壁切線方向排列
     graphene: function () {
-      var s = "", rr = 13, hw = rr * Math.sqrt(3) / 2, row, col;
-      for (row = -1; row < 12; row++) {
-        for (col = -1; col < 16; col++) {
-          var cx = col * hw * 2 + (row % 2 ? hw : 0), cy = row * rr * 1.5;
-          var pts = [];
-          for (var k = 0; k < 6; k++) {
-            var ang = Math.PI / 6 + k * Math.PI / 3;
-            pts.push((cx + rr * Math.cos(ang)).toFixed(1) + "," + (cy + rr * Math.sin(ang)).toFixed(1));
-          }
-          s += '<polygon points="' + pts.join(" ") + '"/>';
-        }
+      var r = rng(5), cells = [], s = "", i, k;
+      for (i = 0; i < 4000 && cells.length < 13; i++) {
+        var c = { x: 20 + r() * 280, y: 18 + r() * 164, r: 12 + r() * 22 }, ok = true;
+        for (k = 0; k < cells.length; k++) if (Math.hypot(c.x - cells[k].x, c.y - cells[k].y) < c.r + cells[k].r + 10) { ok = false; break; }
+        if (ok) cells.push(c);
       }
-      var flake = "M70 120 L150 70 L250 92 L190 150 Z";
-      return svgWrap(
-        '<defs><clipPath id="gflake"><path d="' + flake + '"/></clipPath></defs>' +
-        '<g class="a-faint">' + s + "</g>" +
-        '<g class="a-lattice" clip-path="url(#gflake)">' + s + "</g>" +
-        '<path class="a-strong" d="' + flake + '"/>' +
-        '<circle class="a-cell" cx="58" cy="52" r="26"/><circle class="a-cell" cx="268" cy="160" r="22"/><circle class="a-cell" cx="112" cy="168" r="14"/>');
+      function inCell(x, y) { return cells.some(function (c) { return Math.hypot(x - c.x, y - c.y) < c.r + 2; }); }
+      var plates = "", np = 0;
+      // 奈米片添加量通常很低（數 wt% 以下），畫面上保持稀疏
+      for (i = 0; i < 2000 && np < 55; i++) {
+        var x = r() * 320, y = r() * 200, near = null, gap = 1e9;
+        cells.forEach(function (c) { var g = Math.hypot(x - c.x, y - c.y) - c.r; if (g < gap) { gap = g; near = c; } });
+        var ang = near && gap < 9 ? Math.atan2(y - near.y, x - near.x) + Math.PI / 2 + (r() - 0.5) * 0.25 : r() * Math.PI;
+        var len = 6 + r() * 8, dx = Math.cos(ang) * len / 2, dy = Math.sin(ang) * len / 2;
+        if (inCell(x, y) || inCell(x + dx, y + dy) || inCell(x - dx, y - dy)) continue;
+        np++;
+        plates += '<path d="M' + (x - dx).toFixed(1) + " " + (y - dy).toFixed(1) + " L" + (x + dx).toFixed(1) + " " + (y + dy).toFixed(1) + '"/>';
+      }
+      s = cells.map(function (c) { return '<circle class="a-cell" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + c.r.toFixed(1) + '"/>'; }).join("");
+      return svgWrap(s + '<g class="a-plate">' + plates + "</g>");
     },
     foam: function () {
       return foamSVG({ w: 320, h: 200, count: 60, rMin: 5, rMax: 30, wall: 2.2, seed: 7319 });
     },
+    // 天然纖維複合材料：短纖維經混煉、成型後分散於基材，多數沿流動方向排列；纖維粗細與形狀不規則
     fiber: function () {
-      var s = "", r = rng(41);
-      for (var i = 0; i < 9; i++) {
-        var y = 18 + i * 21 + r() * 6, a = 6 + r() * 10;
-        s += '<path class="' + (i === 4 ? "a-accent" : "a-strong") + '" d="M-10 ' + y.toFixed(1) +
-          " C 80 " + (y - a).toFixed(1) + ", 160 " + (y + a).toFixed(1) + ", 330 " + (y - a / 2).toFixed(1) +
-          '" style="stroke-width:' + (2 + r() * 4).toFixed(1) + '"/>';
+      var r = rng(41), fibers = [], out = "", i;
+      for (i = 0; i < 6000 && fibers.length < 48; i++) {
+        var cx = 10 + r() * 300, cy = 12 + r() * 176, len = 24 + r() * 44, ang = (r() - 0.5) * 0.9;
+        var bend = (r() - 0.5) * 8, w = 3 + r() * 3.5, ca = Math.cos(ang), sa = Math.sin(ang);
+        var pts = [];
+        for (var t = -0.5; t <= 0.5001; t += 0.125) {
+          var off = bend * (1 - 4 * t * t);
+          pts.push([cx + ca * len * t - sa * off, cy + sa * len * t + ca * off]);
+        }
+        var clash = fibers.some(function (f) {
+          return f.pts.some(function (p) { return pts.some(function (q) { return Math.hypot(p[0] - q[0], p[1] - q[1]) < (f.w + w) / 2 + 2.5; }); });
+        });
+        if (clash) continue;
+        fibers.push({ pts: pts, w: w });
       }
-      var d = "";
-      for (var k = 0; k < 70; k++) d += '<circle cx="' + (r() * 320).toFixed(0) + '" cy="' + (r() * 200).toFixed(0) + '" r="1.4"/>';
-      return svgWrap('<g class="a-dots">' + d + "</g>" + s);
+      fibers.forEach(function (f) {
+        out += '<path d="M' + f.pts.map(function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L") + '" style="stroke-width:' + f.w.toFixed(1) + '"/>';
+      });
+      return svgWrap('<g class="a-fiber">' + out + "</g>");
     },
+    // 剪切增稠流體：高體積分率的次微米粒子懸浮液，夾在上下平板間。
+    // 左：低剪切率，粒子均勻分布；右：高剪切率，粒子形成流體團簇（hydrocluster），黏度驟升
     stf: function () {
-      var r = rng(9), s = "";
-      for (var i = 0; i < 34; i++) s += '<circle class="a-cell" cx="' + (14 + r() * 122).toFixed(0) + '" cy="' + (20 + r() * 160).toFixed(0) + '" r="6"/>';
-      var cl = [[220, 70], [250, 135], [285, 60]];
-      cl.forEach(function (c) {
-        for (var j = 0; j < 9; j++) {
-          var ang = j * 2.4, rad = 7 + (j % 3) * 7;
-          s += '<circle class="a-fill" cx="' + (c[0] + Math.cos(ang) * rad).toFixed(0) + '" cy="' + (c[1] + Math.sin(ang) * rad).toFixed(0) + '" r="6"/>';
+      var r = rng(9), d = 13, rad = 6.3, s = "";
+      function fits(list, p, x0, x1) {
+        if (p.x < x0 + rad || p.x > x1 - rad || p.y < 30 + rad || p.y > 170 - rad) return false;
+        return list.every(function (q) { return Math.hypot(p.x - q.x, p.y - q.y) >= d; });
+      }
+      var A = [], B = [], i, k;
+      for (i = 0; i < 6000 && A.length < 52; i++) { var p = { x: 14 + r() * 136, y: 30 + r() * 140 }; if (fits(A, p, 14, 150)) A.push(p); }
+      var centers = [[196, 62], [250, 52], [286, 98], [214, 128], [266, 146], [190, 160], [236, 96]];
+      centers.forEach(function (c) {
+        var cl = [{ x: c[0], y: c[1] }];
+        if (!fits(B, cl[0], 170, 306)) return;
+        B.push(cl[0]);
+        for (k = 0; k < 120 && cl.length < 7; k++) {
+          var base = cl[Math.floor(r() * cl.length)], a = r() * Math.PI * 2;
+          var q = { x: base.x + Math.cos(a) * (d + 0.3), y: base.y + Math.sin(a) * (d + 0.3) };
+          if (fits(B, q, 170, 306)) { B.push(q); cl.push(q); }
         }
       });
-      return svgWrap(s +
-        '<path class="a-strong" d="M150 100 H180"/><path class="a-strong" d="M172 92 L182 100 L172 108"/>' +
-        '<path class="a-faint-line" d="M160 186 H310 M160 14 H310"/><path class="a-accent" d="M170 186 L300 14"/>');
+      for (i = 0; i < 4000 && B.length < A.length; i++) { var p2 = { x: 170 + r() * 136, y: 30 + r() * 140 }; if (fits(B, p2, 170, 306)) B.push(p2); }
+      A.forEach(function (p) { s += '<circle class="a-cell" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + rad + '"/>'; });
+      B.forEach(function (p) { s += '<circle class="a-fill" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + rad + '"/>'; });
+      return svgWrap(
+        '<path class="a-strong" d="M14 28 H150 M14 172 H150 M170 28 H306 M170 172 H306"/>' +
+        '<path class="a-strong" d="M70 16 H94 M88 11 L94 16 L88 21"/>' +
+        '<path class="a-accent" d="M206 16 H270 M262 9 L270 16 L262 23"/>' + s);
     },
     rheo: function () {
       return svgWrap(
@@ -168,7 +196,8 @@
     },
     package: function () {
       // 模封覆晶封裝截面：模封材料／晶片／C4 凸塊＋底部填充膠／多層基板／BGA 錫球／電路板
-      // 焊點在回焊與組裝後受壓，呈中間外凸的扁桶狀（寬大於高），上下與焊墊完整接觸
+      // 焊點回焊後呈中間外凸的扁桶狀（寬大於高），上下與焊墊完整接觸。
+      // 比例：C4 凸塊間距與高度遠小於 BGA 錫球（實際約差 5 倍以上，此處示意）
       function joint(x, top, bot, hc, hb) {
         var h = bot - top, k = h * 0.22, w = hb * 1.18;
         return '<path class="a-fill" d="M' + (x - hc) + " " + top +
@@ -177,26 +206,26 @@
       }
       function pad(x, y, hw) { return '<rect class="a-pad" x="' + (x - hw) + '" y="' + y + '" width="' + hw * 2 + '" height="2"/>'; }
       var i, x, c4 = "", bga = "", pads = "", layers = "";
-      // C4 凸塊：晶片底 112 → 基板頂 124
-      for (i = 0; i < 8; i++) { x = 83 + i * 22; c4 += joint(x, 112, 124, 5, 8); pads += pad(x, 122, 7); }
-      // BGA 錫球：基板底 150 → 電路板頂 167
-      for (i = 0; i < 7; i++) { x = 58 + i * 34; bga += joint(x, 150, 167, 10, 13.5); pads += pad(x, 150, 12) + pad(x, 165, 12); }
+      // C4 凸塊：晶片底 114 → 基板頂 122
+      for (i = 0; i < 12; i++) { x = 83 + i * 14; c4 += joint(x, 114, 122, 3.5, 5); pads += pad(x, 120, 4.5); }
+      // BGA 錫球：基板底 150 → 電路板頂 172
+      for (i = 0; i < 6; i++) { x = 60 + i * 40; bga += joint(x, 150, 172, 11, 14.5); pads += pad(x, 150, 13) + pad(x, 170, 13); }
       // 基板內部銅層與導通孔
-      [130, 137, 144].forEach(function (y, j) {
+      [129, 136, 143].forEach(function (y, j) {
         for (var s = 0; s < 6; s++) {
           var x0 = 38 + s * 42 + (j % 2) * 14;
           layers += '<path d="M' + x0 + " " + y + " H " + Math.min(x0 + 26, 282) + '"/>';
         }
       });
-      [70, 126, 182, 238].forEach(function (vx) { layers += '<path d="M' + vx + ' 126 V 148"/>'; });
-      return svgWrap('<g transform="translate(0 -24)">' +
-        '<rect class="a-pcb" x="10" y="167" width="300" height="20" rx="1"/>' +
-        '<rect class="a-panel" x="30" y="124" width="260" height="26" rx="1"/>' +
+      [70, 126, 182, 238].forEach(function (vx) { layers += '<path d="M' + vx + ' 124 V 148"/>'; });
+      return svgWrap('<g transform="translate(0 -25)">' +
+        '<rect class="a-pcb" x="10" y="172" width="300" height="18" rx="1"/>' +
+        '<rect class="a-panel" x="30" y="122" width="260" height="28" rx="1"/>' +
         '<g class="a-cu">' + layers + "</g>" +
-        '<rect class="a-mold" x="30" y="60" width="260" height="64"/>' +
-        '<path class="a-under" d="M54 124 Q70 123 72 98 V112 H248 V98 Q250 123 266 124 Z"/>' +
+        '<rect class="a-mold" x="30" y="60" width="260" height="62"/>' +
+        '<path class="a-under" d="M56 122 Q70 121 72 102 V114 H248 V102 Q250 121 264 122 Z"/>' +
         pads + c4 + bga +
-        '<rect class="a-die" x="72" y="80" width="176" height="32" rx="1"/></g>');
+        '<rect class="a-die" x="72" y="84" width="176" height="30" rx="1"/></g>');
     },
   };
   function art(k) { return ART[k] ? ART[k]() : ""; }
@@ -239,7 +268,7 @@
 
   function honorRows(list) {
     return '<ol class="honors">' + list.map(function (h) {
-      return '<li><span class="yr">' + esc(h.year) + "</span><span>" + T(h) + "</span></li>";
+      return '<li><span class="yr">' + (h.year ? esc(h.year) : '<span class="yr-na">' + u("年份未載", "Year n/a") + "</span>") + "</span><span>" + T(h) + "</span></li>";
     }).join("") + "</ol>";
   }
 
@@ -256,9 +285,9 @@
       "</div>" +
       '<figure class="micrograph"><div class="micro-frame" id="micro">' +
       foamSVG({ w: 720, h: 560, count: 150, rMin: 7, rMax: 70, wall: 3.2, seed: 20240611, animate: true }) +
-      '<div class="scalebar" aria-hidden="true"><span></span>100 μm</div></div>' +
-      "<figcaption><span>" + u("示意圖：氣泡在高分子熔體中成核、成長，彼此擠壓成多邊形泡孔。",
-        "Illustration: bubbles nucleate and grow in a polymer melt until they press into polygonal cells.") + "</span>" +
+      "</div>" +
+      "<figcaption><span>" + u("示意圖（非實際影像）：發泡時氣泡在高分子中成核、成長，彼此擠壓成多邊形泡孔。",
+        "Schematic, not a real image: during foaming, bubbles nucleate and grow in the polymer until they press into polygonal cells.") + "</span>" +
       '<button type="button" class="refoam">' + u("重新發泡", "Foam again") + "</button></figcaption></figure>" +
       "</div></section>" +
 
@@ -297,14 +326,14 @@
   function research() {
     var flow = [
       ["配方與填料", "Formulation", "基材、石墨烯、纖維與粒子的選擇與分散", "Matrix, graphene, fibers and particles, and how they disperse"],
-      ["加工與發泡", "Processing", "超臨界流體發泡、擠出、射出與珠粒發泡", "Supercritical foaming, extrusion, molding and bead foaming"],
+      ["加工與發泡", "Processing", "超臨界流體批次發泡、擠出發泡與珠粒發泡", "Supercritical batch foaming, extrusion foaming and bead foaming"],
       ["結構", "Structure", "泡孔密度與尺寸、纖維界面、粒子團簇", "Cell density and size, fiber interfaces, particle clusters"],
       ["性能", "Performance", "輕量、強度、吸能、導電與介電性質", "Weight, strength, energy absorption, electrical and dielectric behavior"],
     ];
     return pageHead("研究", "Research", L.intro) +
       '<section class="section"><div class="wrap"><h2 class="h2">' + u("研究架構", "How the work fits together") + "</h2>" +
-      '<p class="note">' + u("流變量測貫穿每個環節，把加工條件、材料結構與最終性能連在一起。",
-        "Rheology runs through every step, linking processing conditions, structure and final properties.") + "</p>" +
+      '<p class="note">' + u("以流變學連結加工條件、材料結構與最終性能。",
+        "Rheology links processing conditions, material structure and final properties.") + "</p>" +
       '<ol class="flow">' + flow.map(function (f) {
         return "<li><strong>" + u(f[0], f[1]) + "</strong><span>" + u(f[2], f[3]) + "</span></li>";
       }).join("") + '</ol><p class="flow-rheo">' + u("高分子與複合材料流變學", "Polymer and composite rheology") + "</p></div></section>" +
@@ -375,8 +404,8 @@
       years.map(function (y) {
         return '<div class="pub-year"><h2>' + esc(y) + '</h2><ol class="pubs">' + pubs.filter(function (x) { return x.year === y; }).map(function (x) {
           var title = x.link ? '<a href="' + esc(x.link) + '" rel="noopener">' + esc(x.title) + "</a>" : esc(x.title);
-          return '<li><p class="pub-title" lang="en">' + title + '</p><p class="pub-meta">' + esc(x.authors) +
-            (x.venue ? ". <em>" + esc(x.venue) + "</em>" : "") + "</p>" +
+          var meta = [x.authors ? esc(x.authors) : "", x.venue ? "<em>" + T(x.venue) + "</em>" : ""].filter(Boolean).join(". ");
+          return '<li><p class="pub-title" lang="en">' + title + "</p>" + (meta ? '<p class="pub-meta">' + meta + "</p>" : "") +
             (x.note ? '<span class="badge">' + T(x.note) + "</span>" : "") + "</li>";
         }).join("") + "</ol></div>";
       }).join("") + "</div></section>" +
