@@ -199,6 +199,16 @@ svg.foam.grow .cell { animation: nucleate 1.6s cubic-bezier(.2, .7, .2, 1) both;
 .tile p { margin-top: 8px; color: var(--muted); font-size: 0.93rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tile:hover h3 { color: var(--accent); }
 .tile:hover .tile-art { border-color: var(--accent); }
+/* 最新方向：置頂橫跨整列的大卡片 */
+.tile.featured { grid-column: 1 / -1; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.tile.featured .badge { margin-top: 18px; }
+.tile.featured .badge + h3 { margin-top: 10px; }
+.tile.featured h3 { font-size: clamp(1.35rem, 2.4vw, 1.7rem); }
+.tile.featured p { -webkit-line-clamp: unset; display: block; color: var(--ink-2); font-size: 1rem; }
+@media (min-width: 860px) {
+  .tile.featured { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding-bottom: 40px; }
+  .tile.featured .badge { margin-top: 0; }
+}
 
 /* 插圖線條 */
 svg.art { display: block; width: 100%; height: 100%; }
@@ -217,6 +227,7 @@ svg.art { display: block; width: 100%; height: 100%; }
 .art .a-under { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
 .art .a-pores circle { fill: var(--surface); stroke: var(--accent); stroke-width: .8; }
 .art .a-die { fill: var(--ink); }
+.art .a-pad { fill: var(--muted); }
 .tile-art svg.foam, .topic-art svg.foam { display: block; width: 100%; height: 100%; }
 
 /* ---------- 首頁：關於、主持人、榮譽 ---------- */

@@ -29,8 +29,18 @@ window.LAB = {
   },
 
   // ---------- 研究 ----------
-  // planned: true 表示規劃中的方向
+  // 順序即網站顯示順序；planned: true 表示最新發展方向（首頁會以大卡片置頂顯示）
   research: [
+    {
+      art: "package",
+      title: { zh: "電子封裝高分子材料", en: "Polymers for Electronic Packaging" },
+      planned: true,
+      desc: {
+        zh: "晶片愈做愈密，封裝中的高分子需同時處理散熱、訊號損耗、應力與翹曲。本實驗室規劃以發泡、流變與奈米複合材料的經驗投入此領域：以多孔結構降低介電常數、以流變分析掌握底部填充膠與模封材料的流動，並以填料網絡建立導熱路徑。此為發展中的方向，目前尚無相關發表。",
+        en: "As chips get denser, packaging polymers must manage heat, signal loss, stress and warpage at once. We plan to bring our work in foaming, rheology and nanocomposites to this field: porous structures for lower dielectric constant, rheology for underfill and molding-compound flow, and filler networks for heat conduction. This is a developing direction with no publications yet.",
+      },
+      tags: [{ zh: "低介電", en: "Low-k" }, { zh: "底部填充膠", en: "Underfill" }, { zh: "熱管理", en: "Thermal management" }],
+    },
     {
       art: "graphene",
       title: { zh: "高分子／石墨烯奈米複合材料與泡材", en: "Polymer–Graphene Nanocomposites and Their Foams" },
@@ -75,16 +85,6 @@ window.LAB = {
         en: "We measure the shear and extensional rheology of polymer melts and composites to guide the design of foaming and molding conditions.",
       },
       tags: [{ zh: "拉伸流變", en: "Extensional rheology" }, { zh: "熔體強度", en: "Melt strength" }],
-    },
-    {
-      art: "package",
-      title: { zh: "電子封裝高分子材料", en: "Polymers for Electronic Packaging" },
-      planned: true,
-      desc: {
-        zh: "晶片愈做愈密，封裝中的高分子需同時處理散熱、訊號損耗、應力與翹曲。本實驗室規劃以發泡、流變與奈米複合材料的經驗投入此領域：以多孔結構降低介電常數、以流變分析掌握底部填充膠與模封材料的流動，並以填料網絡建立導熱路徑。此為發展中的方向，目前尚無相關發表。",
-        en: "As chips get denser, packaging polymers must manage heat, signal loss, stress and warpage at once. We plan to bring our work in foaming, rheology and nanocomposites to this field: porous structures for lower dielectric constant, rheology for underfill and molding-compound flow, and filler networks for heat conduction. This is a developing direction with no publications yet.",
-      },
-      tags: [{ zh: "低介電", en: "Low-k" }, { zh: "底部填充膠", en: "Underfill" }, { zh: "熱管理", en: "Thermal management" }],
     },
   ],
 

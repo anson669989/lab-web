@@ -167,14 +167,26 @@
         '<text x="168" y="196" class="a-label">γ̇</text><text x="16" y="100" class="a-label">η</text>');
     },
     package: function () {
-      var bumps = "", r = rng(3), pores = "";
-      for (var i = 0; i < 8; i++) bumps += '<circle class="a-fill" cx="' + (78 + i * 24) + '" cy="120" r="8"/>';
-      for (var k = 0; k < 40; k++) pores += '<circle cx="' + (64 + r() * 192).toFixed(0) + '" cy="' + (112 + r() * 16).toFixed(0) + '" r="' + (1 + r() * 1.8).toFixed(1) + '"/>';
+      // 焊球（C4 bump）上端接晶片底部的焊墊、下端接基板焊墊，呈桶狀；底部填充膠填滿其間空隙
+      var bumps = "", pads = "", r = rng(3), pores = "", top = 108, bot = 132;
+      for (var i = 0; i < 8; i++) {
+        var x = 76 + i * 24;
+        bumps += '<path class="a-fill" d="M' + (x - 5) + " " + top + " C " + (x - 10) + " " + (top + 5) + ", " + (x - 10) + " " + (bot - 5) + ", " + (x - 5) + " " + bot +
+          " H " + (x + 5) + " C " + (x + 10) + " " + (bot - 5) + ", " + (x + 10) + " " + (top + 5) + ", " + (x + 5) + " " + top + ' Z"/>';
+        pads += '<rect class="a-pad" x="' + (x - 7) + '" y="' + (top - 2) + '" width="14" height="2"/>' +
+          '<rect class="a-pad" x="' + (x - 7) + '" y="' + bot + '" width="14" height="2"/>';
+      }
+      // 底膠中的孔洞：只放在焊球之間的空隙與兩側圓角
+      for (var k = 0; k < 90; k++) {
+        var px = 66 + r() * 188, off = ((px - 76) % 24 + 24) % 24;
+        if (off < 10.5 || off > 13.5) continue;
+        pores += '<circle cx="' + px.toFixed(1) + '" cy="' + (113 + r() * 14).toFixed(1) + '" r="' + (0.9 + r() * 0.8).toFixed(1) + '"/>';
+      }
       return svgWrap(
-        '<rect class="a-panel" x="20" y="132" width="280" height="30" rx="2"/>' +
-        '<path class="a-under" d="M56 132 L64 108 H256 L264 132 Z"/>' +
-        '<g class="a-pores">' + pores + "</g>" + bumps +
-        '<rect class="a-die" x="64" y="64" width="192" height="44" rx="2"/>' +
+        '<rect class="a-panel" x="20" y="' + bot + '" width="280" height="30" rx="2"/>' +
+        '<path class="a-under" d="M52 ' + bot + " L64 " + top + " H256 L268 " + bot + ' Z"/>' +
+        '<g class="a-pores">' + pores + "</g>" + pads + bumps +
+        '<rect class="a-die" x="64" y="64" width="192" height="' + (top - 64) + '" rx="2"/>' +
         '<path class="a-faint-line" d="M30 172 H290"/>');
     },
   };
@@ -244,9 +256,10 @@
       '<section class="section"><div class="wrap">' +
       '<div class="sec-head"><h2>' + u("研究方向", "Research") + '</h2><a class="link" href="research.html">' + u("完整介紹", "Full overview") + "</a></div>" +
       '<div class="tiles">' + L.research.map(function (r, i) {
-        return '<a class="tile' + (r.planned ? " planned" : "") + '" href="research.html#topic-' + i + '">' +
-          '<div class="tile-art">' + art(r.art) + (r.planned ? '<span class="badge">' + u("規劃中", "Developing") + "</span>" : "") + "</div>" +
-          "<h3>" + T(r.title) + "</h3><p>" + T(r.desc) + "</p></a>";
+        return '<a class="tile' + (r.planned ? " featured" : "") + '" href="research.html#topic-' + i + '">' +
+          '<div class="tile-art">' + art(r.art) + "</div>" +
+          '<div class="tile-body">' + (r.planned ? '<span class="badge">' + u("最新方向", "New direction") + "</span>" : "") +
+          "<h3>" + T(r.title) + "</h3><p>" + T(r.desc) + "</p></div></a>";
       }).join("") + "</div></div></section>" +
 
       '<section class="section alt"><div class="wrap about-grid">' +
@@ -289,7 +302,7 @@
       '<section class="section alt"><div class="wrap">' + L.research.map(function (r, i) {
         return '<article class="topic" id="topic-' + i + '">' +
           '<div class="topic-art">' + art(r.art) + "</div>" +
-          '<div class="topic-body">' + (r.planned ? '<span class="badge">' + u("規劃中方向", "Developing direction") + "</span>" : "") +
+          '<div class="topic-body">' + (r.planned ? '<span class="badge">' + u("最新方向", "New direction") + "</span>" : "") +
           "<h2>" + T(r.title) + "</h2><p>" + T(r.desc) + "</p>" +
           '<ul class="tags" aria-label="' + u("關鍵字", "Keywords") + '">' + r.tags.map(function (g) { return "<li>" + T(g) + "</li>"; }).join("") + "</ul>" +
           "</div></article>";
