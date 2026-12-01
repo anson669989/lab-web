@@ -3,7 +3,8 @@
 //  Lab website data — edit this file to update the site.
 //
 //  資料來源 Source：臺科大材料系師資頁（葉樹開教授）
-//  所有文字都有 zh（中文）與 en（英文）兩欄，網站會中英並排顯示。
+//  所有文字都有 zh（中文）與 en（英文）兩欄，網站右上角可切換語言。
+//  研究主題的 art 欄位決定插圖：graphene / foam / fiber / stf / rheo / package
 //  標示 TODO 的欄位是系網沒有提供、需要老師或同學補上的內容。
 // =============================================================
 window.LAB = {
@@ -12,6 +13,8 @@ window.LAB = {
   // 首頁大標的分行方式
   heroLines: ["葉樹開教授", "實驗室"],
   short: "YEH LAB",
+  // 外部連結（Google Scholar 搜尋；若老師有個人 Scholar 頁面可換成該網址）
+  scholar: "https://scholar.google.com/scholar?q=%22Shu-Kai+Yeh%22",
   unit: {
     zh: "國立臺灣科技大學 材料科學與工程系",
     en: "Department of Materials Science and Engineering, NTUST",
@@ -29,6 +32,7 @@ window.LAB = {
   // planned: true 表示規劃中的方向
   research: [
     {
+      art: "graphene",
       title: { zh: "高分子／石墨烯奈米複合材料與泡材", en: "Polymer–Graphene Nanocomposites and Their Foams" },
       desc: {
         zh: "將石墨烯等奈米填料分散於高分子基材，探討填料對結晶、流變與成核行為的影響，製備兼具輕量化與導電、阻隔或補強特性的奈米複合泡材。",
@@ -37,6 +41,7 @@ window.LAB = {
       tags: [{ zh: "石墨烯", en: "Graphene" }, { zh: "填料分散", en: "Filler dispersion" }, { zh: "異質成核", en: "Heterogeneous nucleation" }],
     },
     {
+      art: "foam",
       title: { zh: "微孔與奈米孔發泡", en: "Microcellular and Nanocellular Foam" },
       desc: {
         zh: "以超臨界二氧化碳等物理發泡劑製備微孔與奈米孔泡材，研究壓力、溫度與釋壓速率對泡孔密度與尺寸的控制，並發展珠粒發泡等加工技術。",
@@ -45,6 +50,7 @@ window.LAB = {
       tags: [{ zh: "超臨界流體", en: "Supercritical fluid" }, { zh: "泡孔結構", en: "Cell morphology" }, { zh: "珠粒發泡", en: "Bead foam" }],
     },
     {
+      art: "fiber",
       title: { zh: "天然纖維複合材料", en: "Natural Fiber Composites" },
       desc: {
         zh: "以天然纖維補強高分子基材，研究纖維與基材的界面相容性及加工方法，開發輕量且環境友善的複合材料。",
@@ -53,6 +59,7 @@ window.LAB = {
       tags: [{ zh: "界面改質", en: "Interface modification" }, { zh: "永續材料", en: "Sustainable materials" }],
     },
     {
+      art: "stf",
       title: { zh: "剪切增稠流體複合材料", en: "Shear-Thickening Fluid Composites" },
       desc: {
         zh: "研究剪切增稠流體的流變機制，並與纖維織物等基材結合，探索其在防護與吸能材料上的應用。",
@@ -61,6 +68,7 @@ window.LAB = {
       tags: [{ zh: "衝擊吸收", en: "Impact absorption" }, { zh: "防護材料", en: "Protective materials" }],
     },
     {
+      art: "rheo",
       title: { zh: "高分子與複合材料流變學", en: "Polymer and Composite Rheology" },
       desc: {
         zh: "以剪切與拉伸流變量測分析高分子熔體與複合材料的流動行為，作為發泡與成型加工條件設計的依據。",
@@ -69,6 +77,7 @@ window.LAB = {
       tags: [{ zh: "拉伸流變", en: "Extensional rheology" }, { zh: "熔體強度", en: "Melt strength" }],
     },
     {
+      art: "package",
       title: { zh: "電子封裝高分子材料", en: "Polymers for Electronic Packaging" },
       planned: true,
       desc: {

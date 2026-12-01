@@ -1,206 +1,448 @@
-// 共用版面與各頁內容渲染（一般不需要修改，內容請改 data.js）
+// 共用版面、語言切換與各頁渲染（一般不需要修改，內容請改 data.js）
 (function () {
   "use strict";
   var L = window.LAB;
   var page = document.body.getAttribute("data-page");
 
+  // ---------- 語言 ----------
+  var lang = "zh";
+  try {
+    var saved = localStorage.getItem("lab-lang");
+    if (saved === "zh" || saved === "en") lang = saved;
+  } catch (e) {}
+
   var NAV = [
     ["home", "首頁", "Home", "index.html"],
     ["research", "研究", "Research", "research.html"],
-    ["members", "成員", "Members", "members.html"],
+    ["members", "成員", "People", "members.html"],
     ["publications", "論文", "Publications", "publications.html"],
-    ["courses", "課程", "Courses", "courses.html"],
+    ["courses", "課程", "Teaching", "courses.html"],
     ["contact", "聯絡", "Contact", "contact.html"],
   ];
 
-  // ---------- helpers ----------
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function zh(t) { return '<span lang="zh-Hant">' + esc(t) + "</span>"; }
-  function en(t) { return '<span lang="en" class="en">' + esc(t) + "</span>"; }
-  function bi(o) { return '<span class="bi">' + zh(o.zh) + en(o.en) + "</span>"; }
-  function para(o) {
-    return '<div class="para"><p lang="zh-Hant">' + esc(o.zh) + '</p><p lang="en" class="en">' + esc(o.en) + "</p></div>";
-  }
-  function secTitle(z, e, tag) {
-    tag = tag || "h2";
-    return "<" + tag + ' class="sec-title">' + zh(z) + en(e) + "</" + tag + ">";
-  }
-  function subTitle(z, e) { return '<h3 class="sub-title">' + zh(z) + en(e) + "</h3>"; }
-  function bullets(items) {
-    return '<ul class="bullets">' + items.map(function (it) {
-      return "<li>" + (it.year ? '<span class="yr">' + esc(it.year) + "</span>" : "") + zh(it.zh) + en(it.en) + "</li>";
-    }).join("") + "</ul>";
-  }
-  function pageHead(intro) {
-    var n = NAV.filter(function (x) { return x[0] === page; })[0];
-    return '<section class="page-head"><div class="container"><h1>' + zh(n[1]) + en(n[2]) + "</h1>" +
-      (intro ? para(intro) : "") + "</div></section>";
-  }
-  function section(inner, id) {
-    return '<section class="section"' + (id ? ' id="' + id + '"' : "") + '><div class="container">' + inner + "</div></section>";
-  }
+  // t：取目前語言的文字；u：介面字串
+  function t(o) { return o == null ? "" : typeof o === "string" ? o : (o[lang] || o.zh || ""); }
+  function T(o) { return esc(t(o)); }
+  function u(z, e) { return esc(lang === "en" ? e : z); }
 
-  // ---------- 泡孔截面圖（首頁背景） ----------
-  // 固定亂數種子做圓形堆積，模擬微孔泡材的顯微截面；每次載入長得一樣。
-  function foamSVG(w, h, count, seed) {
-    var t = seed >>> 0;
-    function rnd() {
-      t = (t + 0x6d2b79f5) >>> 0;
-      var x = Math.imul(t ^ (t >>> 15), 1 | t);
+  // ---------- 亂數（固定種子，畫面可重現） ----------
+  function rng(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      var x = Math.imul(s ^ (s >>> 15), 1 | s);
       x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-    }
-    var cells = [];
-    for (var i = 0; i < 9000 && cells.length < count; i++) {
-      var r = 6 + 58 * Math.pow(rnd(), 2.2), x = rnd() * w, y = rnd() * h;
-      var ok = cells.every(function (c) { return Math.hypot(c.x - x, c.y - y) > c.r + r + 3; });
-      if (ok) cells.push({ x: x, y: y, r: r });
-    }
-    return '<svg class="hero-foam" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">' +
-      cells.map(function (c, k) {
-        return '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="' + c.r.toFixed(1) + '"' + (k % 11 === 0 ? ' class="hot"' : "") + "/>";
-      }).join("") + "</svg>";
+    };
   }
 
-  // ---------- Header / Footer ----------
-  document.getElementById("site-header").innerHTML =
-    '<div class="container header-inner">' +
-    '<a class="brand" href="index.html"><span class="brand-mark">' + esc(L.short) + '</span><span class="brand-name">' + esc(L.name.zh) + "</span></a>" +
-    '<button class="nav-toggle" type="button" aria-label="選單 Menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>' +
-    '<nav class="nav" id="site-nav" aria-label="主選單 Main">' +
-    NAV.map(function (n) {
-      return '<a href="' + n[3] + '"' + (n[0] === page ? ' aria-current="page"' : "") + "><span>" + n[1] + "</span><small>" + n[2] + "</small></a>";
-    }).join("") + "</nav></div>";
+  // ---------- 泡孔生成：成核 → 成長 → 互相擠壓成多邊形 ----------
+  // 先以不重疊圓形堆積決定成核點與泡孔大小，再用「冪圖 power diagram」切出每個泡孔的邊界，
+  // 邊界向內退縮半個壁厚即成泡孔壁。動畫是圓形由成核點長大、被鄰居擋住後變成多邊形。
+  var foamId = 0;
+  function foamSVG(o) {
+    var w = o.w, h = o.h, rnd = rng(o.seed), wall = o.wall || 3;
+    var sites = [];
+    for (var i = 0; i < 12000 && sites.length < o.count; i++) {
+      var r = o.rMin + (o.rMax - o.rMin) * Math.pow(rnd(), 2.4);
+      var x = -10 + rnd() * (w + 20), y = -10 + rnd() * (h + 20);
+      var ok = true;
+      for (var k = 0; k < sites.length; k++) {
+        var c = sites[k];
+        if (Math.hypot(c.x - x, c.y - y) < c.r + r + 1.5) { ok = false; break; }
+      }
+      if (ok) sites.push({ x: x, y: y, r: r });
+    }
+    var pad = 30;
+    var box = [[-pad, -pad], [w + pad, -pad], [w + pad, h + pad], [-pad, h + pad]];
+    function clip(poly, ax, ay, b) { // 保留 ax*x + ay*y <= b
+      var out = [];
+      for (var i = 0; i < poly.length; i++) {
+        var p = poly[i], q = poly[(i + 1) % poly.length];
+        var dp = ax * p[0] + ay * p[1] - b, dq = ax * q[0] + ay * q[1] - b;
+        if (dp <= 0) out.push(p);
+        if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) {
+          var s = dp / (dp - dq);
+          out.push([p[0] + s * (q[0] - p[0]), p[1] + s * (q[1] - p[1])]);
+        }
+      }
+      return out;
+    }
+    var id = "f" + (++foamId);
+    var cells = sites.map(function (a, i) {
+      var poly = box;
+      for (var j = 0; j < sites.length && poly.length; j++) {
+        if (j === i) continue;
+        var b = sites[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d > (a.r + b.r) * 3.2 + 60) continue;
+        var rhs = (b.x * b.x + b.y * b.y) - (a.x * a.x + a.y * a.y) + a.r * a.r - b.r * b.r - wall * d;
+        poly = clip(poly, 2 * dx, 2 * dy, rhs);
+      }
+      var R = 0;
+      poly.forEach(function (p) { R = Math.max(R, Math.hypot(p[0] - a.x, p[1] - a.y)); });
+      return { a: a, poly: poly, R: R, delay: rnd() * 1.8 };
+    }).filter(function (c) { return c.poly.length > 2; });
 
-  var toggle = document.querySelector(".nav-toggle");
-  var navEl = document.getElementById("site-nav");
-  function setNav(open) { navEl.classList.toggle("open", open); toggle.setAttribute("aria-expanded", open ? "true" : "false"); }
-  toggle.addEventListener("click", function () { setNav(!navEl.classList.contains("open")); });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && navEl.classList.contains("open")) { setNav(false); toggle.focus(); }
-  });
-  document.addEventListener("click", function (e) {
-    if (navEl.classList.contains("open") && !navEl.contains(e.target) && !toggle.contains(e.target)) setNav(false);
-  });
+    var defs = '<defs><radialGradient id="' + id + 'g" cx="42%" cy="38%" r="70%">' +
+      '<stop offset="0" class="cg0"/><stop offset=".7" class="cg1"/><stop offset="1" class="cg2"/></radialGradient>' +
+      cells.map(function (c, i) {
+        return '<clipPath id="' + id + "c" + i + '"><polygon points="' +
+          c.poly.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + '"/></clipPath>';
+      }).join("") + "</defs>";
+    var body = cells.map(function (c, i) {
+      return '<g clip-path="url(#' + id + "c" + i + ')"><circle class="cell" cx="' + c.a.x.toFixed(1) + '" cy="' + c.a.y.toFixed(1) +
+        '" r="' + (c.R + 1).toFixed(1) + '" fill="url(#' + id + 'g)" style="animation-delay:' + c.delay.toFixed(2) + 's"/></g>';
+    }).join("");
+    return '<svg class="foam' + (o.animate ? " grow" : "") + '" viewBox="0 0 ' + w + " " + h +
+      '" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
+      '<rect class="matrix" width="' + w + '" height="' + h + '"/>' + defs + body + "</svg>";
+  }
 
-  document.getElementById("site-footer").innerHTML =
-    '<div class="container footer-inner">' +
-    "<div>" + bi(L.name) + "</div>" +
-    "<div>" + bi(L.unit) + '<a href="mailto:' + esc(L.contact.email) + '">' + esc(L.contact.email) + "</a></div>" +
-    "<div>© " + new Date().getFullYear() + " " + esc(L.short) + "</div></div>";
+  // ---------- 研究主題插圖 ----------
+  function svgWrap(inner) {
+    return '<svg class="art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">' + inner + "</svg>";
+  }
+  var ART = {
+    graphene: function () {
+      var s = "", rr = 13, hw = rr * Math.sqrt(3) / 2, row, col;
+      for (row = -1; row < 12; row++) {
+        for (col = -1; col < 16; col++) {
+          var cx = col * hw * 2 + (row % 2 ? hw : 0), cy = row * rr * 1.5;
+          var pts = [];
+          for (var k = 0; k < 6; k++) {
+            var ang = Math.PI / 6 + k * Math.PI / 3;
+            pts.push((cx + rr * Math.cos(ang)).toFixed(1) + "," + (cy + rr * Math.sin(ang)).toFixed(1));
+          }
+          s += '<polygon points="' + pts.join(" ") + '"/>';
+        }
+      }
+      var flake = "M70 120 L150 70 L250 92 L190 150 Z";
+      return svgWrap(
+        '<defs><clipPath id="gflake"><path d="' + flake + '"/></clipPath></defs>' +
+        '<g class="a-faint">' + s + "</g>" +
+        '<g class="a-lattice" clip-path="url(#gflake)">' + s + "</g>" +
+        '<path class="a-strong" d="' + flake + '"/>' +
+        '<circle class="a-cell" cx="58" cy="52" r="26"/><circle class="a-cell" cx="268" cy="160" r="22"/><circle class="a-cell" cx="112" cy="168" r="14"/>');
+    },
+    foam: function () {
+      return foamSVG({ w: 320, h: 200, count: 60, rMin: 5, rMax: 30, wall: 2.2, seed: 7319 });
+    },
+    fiber: function () {
+      var s = "", r = rng(41);
+      for (var i = 0; i < 9; i++) {
+        var y = 18 + i * 21 + r() * 6, a = 6 + r() * 10;
+        s += '<path class="' + (i === 4 ? "a-accent" : "a-strong") + '" d="M-10 ' + y.toFixed(1) +
+          " C 80 " + (y - a).toFixed(1) + ", 160 " + (y + a).toFixed(1) + ", 330 " + (y - a / 2).toFixed(1) +
+          '" style="stroke-width:' + (2 + r() * 4).toFixed(1) + '"/>';
+      }
+      var d = "";
+      for (var k = 0; k < 70; k++) d += '<circle cx="' + (r() * 320).toFixed(0) + '" cy="' + (r() * 200).toFixed(0) + '" r="1.4"/>';
+      return svgWrap('<g class="a-dots">' + d + "</g>" + s);
+    },
+    stf: function () {
+      var r = rng(9), s = "";
+      for (var i = 0; i < 34; i++) s += '<circle class="a-cell" cx="' + (14 + r() * 122).toFixed(0) + '" cy="' + (20 + r() * 160).toFixed(0) + '" r="6"/>';
+      var cl = [[220, 70], [250, 135], [285, 60]];
+      cl.forEach(function (c) {
+        for (var j = 0; j < 9; j++) {
+          var ang = j * 2.4, rad = 7 + (j % 3) * 7;
+          s += '<circle class="a-fill" cx="' + (c[0] + Math.cos(ang) * rad).toFixed(0) + '" cy="' + (c[1] + Math.sin(ang) * rad).toFixed(0) + '" r="6"/>';
+        }
+      });
+      return svgWrap(s +
+        '<path class="a-strong" d="M150 100 H180"/><path class="a-strong" d="M172 92 L182 100 L172 108"/>' +
+        '<path class="a-faint-line" d="M160 186 H310 M160 14 H310"/><path class="a-accent" d="M170 186 L300 14"/>');
+    },
+    rheo: function () {
+      return svgWrap(
+        '<path class="a-strong" d="M40 20 V172 H300"/>' +
+        '<g class="a-faint-line"><path d="M40 60 H300 M40 100 H300 M40 140 H300 M100 20 V172 M160 20 V172 M220 20 V172 M280 20 V172"/></g>' +
+        '<path class="a-ink" d="M44 52 C 110 54, 150 70, 200 110 S 270 160, 296 166"/>' +
+        '<path class="a-accent" d="M44 92 C 110 96, 150 110, 186 120 C 200 124, 206 60, 230 40 S 280 30, 296 30"/>' +
+        '<text x="168" y="196" class="a-label">γ̇</text><text x="16" y="100" class="a-label">η</text>');
+    },
+    package: function () {
+      var bumps = "", r = rng(3), pores = "";
+      for (var i = 0; i < 8; i++) bumps += '<circle class="a-fill" cx="' + (78 + i * 24) + '" cy="120" r="8"/>';
+      for (var k = 0; k < 40; k++) pores += '<circle cx="' + (64 + r() * 192).toFixed(0) + '" cy="' + (112 + r() * 16).toFixed(0) + '" r="' + (1 + r() * 1.8).toFixed(1) + '"/>';
+      return svgWrap(
+        '<rect class="a-panel" x="20" y="132" width="280" height="30" rx="2"/>' +
+        '<path class="a-under" d="M56 132 L64 108 H256 L264 132 Z"/>' +
+        '<g class="a-pores">' + pores + "</g>" + bumps +
+        '<rect class="a-die" x="64" y="64" width="192" height="44" rx="2"/>' +
+        '<path class="a-faint-line" d="M30 172 H290"/>');
+    },
+  };
+  function art(k) { return ART[k] ? ART[k]() : ""; }
 
-  // ---------- Pages ----------
-  var main = document.getElementById("main");
+  // ---------- 共用區塊 ----------
+  function pageHead(titleZ, titleE, intro) {
+    return '<section class="page-head"><div class="wrap"><h1>' + u(titleZ, titleE) + "</h1>" +
+      (intro ? '<p class="lede">' + T(intro) + "</p>" : "") + "</div></section>";
+  }
+  function brandMark() {
+    return '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L35 12 L33 29 L19 37 L6 28 L5 12 Z"/>' +
+      '<circle cx="15" cy="16" r="6"/><circle cx="25" cy="25" r="5"/><circle cx="26" cy="13" r="3"/></svg>';
+  }
 
-  if (page === "home") {
-    var topics = L.research.filter(function (r) { return !r.planned; });
-    main.innerHTML =
-      '<section class="hero">' + foamSVG(1400, 900, 170, 20240611) +
-      '<div class="container">' +
-      '<p class="hero-unit bi">' + zh(L.unit.zh) + en(L.unit.en) + "</p>" +
-      '<h1 class="hero-name"><span lang="zh-Hant">' + (L.heroLines || [L.name.zh]).map(esc).join("<br>") + "</span>" + en(L.name.en) + "</h1>" +
-      '<div class="hero-tag bi">' + zh(L.tagline.zh) + en(L.tagline.en) + "</div>" +
-      '<p class="hero-scroll"><a href="#about">' + zh("認識實驗室") + en("About the lab") + "</a></p>" +
+  function header() {
+    return '<div class="wrap header-inner">' +
+      '<a class="brand" href="index.html">' + brandMark() +
+      '<span class="brand-text"><span class="brand-name">' + T(L.name) + '</span><span class="brand-unit">' +
+      u("臺灣科技大學 材料科學與工程系", "Materials Science & Engineering, NTUST") + "</span></span></a>" +
+      '<nav class="nav" id="site-nav" aria-label="' + u("主選單", "Main") + '">' +
+      NAV.map(function (n) {
+        return '<a href="' + n[3] + '"' + (n[0] === page ? ' aria-current="page"' : "") + ">" + u(n[1], n[2]) + "</a>";
+      }).join("") + "</nav>" +
+      '<button class="lang-btn" type="button" data-lang="' + (lang === "zh" ? "en" : "zh") + '" lang="' + (lang === "zh" ? "en" : "zh-Hant") +
+      '" aria-label="' + (lang === "zh" ? "Switch to English" : "切換為中文") + '">' + (lang === "zh" ? "EN" : "中文") + "</button>" +
+      '<button class="nav-toggle" type="button" aria-label="' + u("選單", "Menu") + '" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>' +
+      "</div>";
+  }
+
+  function footer() {
+    var c = L.contact;
+    return '<div class="wrap footer-grid">' +
+      '<div class="f-brand">' + brandMark() + "<div><strong>" + T(L.name) + "</strong><p>" + T(L.unit) + "</p></div></div>" +
+      "<div><h2>" + u("地址", "Address") + "</h2><p>" + T(c.address) + "</p><p>" + T(c.lab) + "</p></div>" +
+      "<div><h2>" + u("聯絡", "Contact") + '</h2><p><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a></p><p>" + esc(c.phone) + "</p></div>" +
+      '<nav aria-label="' + u("頁尾連結", "Footer") + '"><h2>' + u("網站", "Site") + "</h2>" +
+      NAV.slice(1).map(function (n) { return '<a href="' + n[3] + '">' + u(n[1], n[2]) + "</a>"; }).join("") + "</nav>" +
+      '<p class="copy">© ' + new Date().getFullYear() + " " + T(L.name) + "</p></div>";
+  }
+
+  function honorRows(list) {
+    return '<ol class="honors">' + list.map(function (h) {
+      return '<li><span class="yr">' + esc(h.year) + "</span><span>" + T(h) + "</span></li>";
+    }).join("") + "</ol>";
+  }
+
+  // ---------- 各頁 ----------
+  function home() {
+    var p = L.pi;
+    return '<section class="hero"><div class="wrap hero-grid">' +
+      '<div class="hero-text">' +
+      '<p class="hero-unit">' + T(L.unit) + "</p>" +
+      '<h1 class="hero-title">' + (lang === "zh" ? (L.heroLines || [L.name.zh]).map(esc).join("<br>") : esc(L.name.en)) + "</h1>" +
+      '<p class="hero-tag">' + T(L.tagline) + "</p>" +
+      '<div class="actions"><a class="btn" href="research.html">' + u("研究方向", "Our research") + "</a>" +
+      '<a class="btn btn-line" href="contact.html#join">' + u("加入我們", "Join the lab") + "</a></div>" +
       "</div>" +
-      "</section>" +
-      section(secTitle("關於實驗室", "About") + para(L.intro), "about") +
-      section(secTitle("研究主題", "Research") +
-        '<ul class="topic-list">' + topics.map(function (r) {
-          return '<li><a href="research.html#topic-' + L.research.indexOf(r) + '">' + bi(r.title) + "</a></li>";
-        }).join("") + "</ul>" +
-        '<a class="more" href="research.html">' + zh("各主題說明") + en("Read about each topic") + "</a>") +
-      section(secTitle("近期榮譽", "Recent honors") + bullets(L.honors.slice(0, 5)) +
-        '<a class="more" href="publications.html#honors">' + zh("全部榮譽") + en("All honors") + "</a>") +
-      section(secTitle("加入我們", "Join us") + para(L.contact.join) +
-        '<a class="more" href="contact.html">' + zh("聯絡方式") + en("How to reach us") + "</a>");
+      '<figure class="micrograph"><div class="micro-frame" id="micro">' +
+      foamSVG({ w: 720, h: 560, count: 150, rMin: 7, rMax: 70, wall: 3.2, seed: 20240611, animate: true }) +
+      '<div class="scalebar" aria-hidden="true"><span></span>100 μm</div></div>' +
+      "<figcaption><span>" + u("示意圖：氣泡在高分子熔體中成核、成長，彼此擠壓成多邊形泡孔。",
+        "Illustration: bubbles nucleate and grow in a polymer melt until they press into polygonal cells.") + "</span>" +
+      '<button type="button" class="refoam">' + u("重新發泡", "Foam again") + "</button></figcaption></figure>" +
+      "</div></section>" +
+
+      '<section class="section"><div class="wrap">' +
+      '<div class="sec-head"><h2>' + u("研究方向", "Research") + '</h2><a class="link" href="research.html">' + u("完整介紹", "Full overview") + "</a></div>" +
+      '<div class="tiles">' + L.research.map(function (r, i) {
+        return '<a class="tile' + (r.planned ? " planned" : "") + '" href="research.html#topic-' + i + '">' +
+          '<div class="tile-art">' + art(r.art) + (r.planned ? '<span class="badge">' + u("規劃中", "Developing") + "</span>" : "") + "</div>" +
+          "<h3>" + T(r.title) + "</h3><p>" + T(r.desc) + "</p></a>";
+      }).join("") + "</div></div></section>" +
+
+      '<section class="section alt"><div class="wrap about-grid">' +
+      '<div><h2 class="h2">' + u("關於實驗室", "About the lab") + '</h2><p class="lede">' + T(L.intro) + "</p></div>" +
+      '<a class="pi-card" href="members.html"><img src="' + esc(p.photo) + '" alt="" width="120" height="150" loading="lazy">' +
+      '<div><span class="pi-role">' + u("實驗室主持人", "Principal investigator") + "</span>" +
+      "<strong>" + T(p.name) + " " + T(p.title) + "</strong><p>" + T(p.expertise) + "</p>" +
+      '<span class="link">' + u("個人簡歷", "Profile") + "</span></div></a>" +
+      "</div></section>" +
+
+      '<section class="section"><div class="wrap news-grid">' +
+      '<div class="sec-head"><h2>' + u("榮譽與動態", "Honors & news") + '</h2><a class="link" href="publications.html#honors">' + u("全部紀錄", "All records") + "</a></div>" +
+      honorRows(L.honors.slice(0, 6)) + "</div></section>" +
+
+      joinBand();
   }
 
-  if (page === "research") {
-    main.innerHTML = pageHead(L.intro) + section(L.research.map(function (r, i) {
-      return '<article class="topic" id="topic-' + i + '"><h2>' + zh(r.title.zh) + en(r.title.en) + "</h2>" +
-        (r.planned ? '<p class="flag">' + zh("發展中") + en("Developing direction") + "</p>" : "") +
-        para(r.desc) +
-        '<ul class="tags" aria-label="關鍵字 Keywords">' + r.tags.map(function (t) { return "<li>" + zh(t.zh) + en(t.en) + "</li>"; }).join("") + "</ul>" +
-        "</article>";
-    }).join(""));
+  function joinBand() {
+    return '<section class="join-band" id="join"><div class="wrap join-inner">' +
+      "<div><h2>" + u("加入我們", "Join us") + "</h2><p>" + T(L.contact.join) + "</p></div>" +
+      '<a class="btn btn-invert" href="mailto:' + esc(L.contact.email) + "?subject=" +
+      encodeURIComponent(lang === "zh" ? "加入實驗室詢問" : "Inquiry about joining the lab") + '">' +
+      u("寄信給葉老師", "Email Prof. Yeh") + "</a></div></section>";
   }
 
-  if (page === "members") {
+  function research() {
+    var flow = [
+      ["配方與填料", "Formulation", "基材、石墨烯、纖維與粒子的選擇與分散", "Matrix, graphene, fibers and particles, and how they disperse"],
+      ["加工與發泡", "Processing", "超臨界流體發泡、擠出、射出與珠粒發泡", "Supercritical foaming, extrusion, molding and bead foaming"],
+      ["結構", "Structure", "泡孔密度與尺寸、纖維界面、粒子團簇", "Cell density and size, fiber interfaces, particle clusters"],
+      ["性能", "Performance", "輕量、強度、吸能、導電與介電性質", "Weight, strength, energy absorption, electrical and dielectric behavior"],
+    ];
+    return pageHead("研究", "Research", L.intro) +
+      '<section class="section"><div class="wrap"><h2 class="h2">' + u("研究架構", "How the work fits together") + "</h2>" +
+      '<p class="note">' + u("流變量測貫穿每個環節，把加工條件、材料結構與最終性能連在一起。",
+        "Rheology runs through every step, linking processing conditions, structure and final properties.") + "</p>" +
+      '<ol class="flow">' + flow.map(function (f) {
+        return "<li><strong>" + u(f[0], f[1]) + "</strong><span>" + u(f[2], f[3]) + "</span></li>";
+      }).join("") + '</ol><p class="flow-rheo">' + u("高分子與複合材料流變學", "Polymer and composite rheology") + "</p></div></section>" +
+      '<section class="section alt"><div class="wrap">' + L.research.map(function (r, i) {
+        return '<article class="topic" id="topic-' + i + '">' +
+          '<div class="topic-art">' + art(r.art) + "</div>" +
+          '<div class="topic-body">' + (r.planned ? '<span class="badge">' + u("規劃中方向", "Developing direction") + "</span>" : "") +
+          "<h2>" + T(r.title) + "</h2><p>" + T(r.desc) + "</p>" +
+          '<ul class="tags" aria-label="' + u("關鍵字", "Keywords") + '">' + r.tags.map(function (g) { return "<li>" + T(g) + "</li>"; }).join("") + "</ul>" +
+          "</div></article>";
+      }).join("") + "</div></section>" + joinBand();
+  }
+
+  function timeline(list) {
+    return '<ol class="timeline">' + list.map(function (x) {
+      return '<li><span class="yr">' + esc(x.year || "") + "</span><span>" + T(x) + "</span></li>";
+    }).join("") + "</ol>";
+  }
+
+  function members() {
     var p = L.pi;
     var groups = L.members.filter(function (g) { return g.people.length; });
     var students = groups.length
       ? groups.map(function (g) {
-          return subTitle(g.group.zh, g.group.en) + '<ul class="people">' + g.people.map(function (m) {
+          return '<h3 class="h3">' + T(g.group) + '</h3><ul class="people">' + g.people.map(function (m) {
             var av = m.photo
-              ? '<img class="avatar" src="' + esc(m.photo) + '" alt="" width="56" height="56" loading="lazy">'
-              : '<span class="avatar avatar-text" aria-hidden="true">' + esc(m.name.zh.charAt(0)) + "</span>";
-            return '<li class="person">' + av + "<div>" + bi(m.name) + (m.role ? bi(m.role) : "") + (m.topic ? bi(m.topic) : "") + "</div></li>";
+              ? '<img src="' + esc(m.photo) + '" alt="" width="160" height="200" loading="lazy">'
+              : '<span class="ph" aria-hidden="true">' + esc(t(m.name).charAt(0)) + "</span>";
+            return '<li class="person">' + av + "<strong>" + T(m.name) + "</strong>" +
+              (m.role ? "<span>" + T(m.role) + "</span>" : "") + (m.topic ? '<span class="topic-line">' + T(m.topic) + "</span>" : "") + "</li>";
           }).join("") + "</ul>";
         }).join("")
-      : '<p class="empty">' + zh("學生名單整理中。對研究主題有興趣的同學，歡迎與我們聯絡。") +
-        en("The student list is being updated. If our research interests you, get in touch.") + "</p>" +
-        '<a class="more" href="contact.html">' + zh("聯絡方式") + en("How to reach us") + "</a>";
+      : '<div class="empty"><p>' + u("學生名單整理中。對研究主題有興趣的同學，歡迎與我們聯絡。",
+          "The student list is being updated. If our research interests you, get in touch.") + "</p>" +
+        '<a class="link" href="contact.html#join">' + u("加入方式", "How to join") + "</a></div>";
 
-    main.innerHTML = pageHead() +
-      section(
-        '<div class="pi-head">' +
-        '<img class="pi-photo" src="' + esc(p.photo) + '" alt="葉樹開教授 Prof. Shu-Kai Yeh" width="200" height="250" fetchpriority="high">' +
-        "<div><h2 class=\"pi-name\">" + zh(p.name.zh) + '<span class="title" lang="zh-Hant">' + esc(p.title.zh) + "</span>" + en(p.name.en + ", " + p.title.en) + "</h2>" +
-        '<ul class="pi-contact">' +
-        '<li><span class="k">Email</span><a href="mailto:' + esc(p.email) + '">' + esc(p.email) + "</a></li>" +
-        '<li><span class="k">電話 Phone</span><a href="tel:+886-2-2737-6518">' + esc(p.phone) + "</a></li>" +
-        '<li><span class="k">辦公室 Office</span>' + esc(L.contact.office.zh) + "</li></ul></div></div>" +
-        '<div class="pi-expertise">' + subTitle("專長", "Expertise") + para(p.expertise) + "</div>" +
-        subTitle("學歷", "Education") + bullets(p.education) +
-        subTitle("經歷", "Experience") + bullets(p.experience) +
-        subTitle("學術服務", "Service") + bullets(p.service)
-      ) +
-      section(secTitle("學生", "Students") + students);
+    return pageHead("成員", "People") +
+      '<section class="section"><div class="wrap">' +
+      '<div class="pi">' +
+      '<img class="pi-photo" src="' + esc(p.photo) + '" alt="' + u("葉樹開教授", "Prof. Shu-Kai Yeh") + '" width="240" height="300" fetchpriority="high">' +
+      '<div class="pi-info"><span class="pi-role">' + u("實驗室主持人", "Principal investigator") + "</span>" +
+      "<h2>" + T(p.name) + ' <span class="pi-title">' + T(p.title) + "</span></h2>" +
+      '<p class="pi-exp">' + T(p.expertise) + "</p>" +
+      '<dl class="facts">' +
+      "<div><dt>Email</dt><dd><a href=\"mailto:" + esc(p.email) + '">' + esc(p.email) + "</a></dd></div>" +
+      "<div><dt>" + u("電話", "Phone") + '</dt><dd><a href="tel:+886227376518">' + esc(p.phone) + "</a></dd></div>" +
+      "<div><dt>" + u("辦公室", "Office") + "</dt><dd>" + T(L.contact.office) + "</dd></div>" +
+      "<div><dt>" + u("實驗室", "Lab") + "</dt><dd>" + T(L.contact.lab) + "</dd></div>" +
+      "</dl></div></div>" +
+      '<div class="cv-grid">' +
+      '<div><h3 class="h3">' + u("學歷", "Education") + "</h3>" + timeline(p.education) + "</div>" +
+      '<div><h3 class="h3">' + u("經歷", "Experience") + "</h3>" + timeline(p.experience) + "</div>" +
+      '<div><h3 class="h3">' + u("學術服務", "Service") + '</h3><ul class="plain">' +
+      p.service.map(function (s) { return "<li>" + T(s) + "</li>"; }).join("") + "</ul></div>" +
+      "</div></div></section>" +
+      '<section class="section alt"><div class="wrap"><h2 class="h2">' + u("學生", "Students") + "</h2>" + students + "</div></section>";
   }
 
-  if (page === "publications") {
+  function publications() {
     var pubs = L.publications.slice().sort(function (a, b) { return b.year - a.year; });
-    main.innerHTML = pageHead() +
-      section(secTitle("論文與發表", "Papers and presentations") +
-        '<ol class="pubs" reversed>' + pubs.map(function (x) {
-          var t = x.link ? '<a href="' + esc(x.link) + '" rel="noopener">' + esc(x.title) + "</a>" : esc(x.title);
-          return '<li><div class="pub-title" lang="en">' + t + "</div>" +
-            '<div class="pub-meta">' + esc(x.authors) + (x.venue ? " — <em>" + esc(x.venue) + "</em>" : "") + ", " + esc(x.year) + "</div>" +
-            (x.note ? '<div class="pub-note">' + zh(x.note.zh) + en(x.note.en) + "</div>" : "") + "</li>";
-        }).join("") + "</ol>") +
-      section(secTitle("榮譽與獎項", "Honors and awards") + bullets(L.honors), "honors");
+    var years = [];
+    pubs.forEach(function (x) { if (years.indexOf(x.year) < 0) years.push(x.year); });
+    return pageHead("論文", "Publications") +
+      '<section class="section"><div class="wrap pubs-wrap">' +
+      '<div class="pubs-note"><p>' + u("完整論文清單整理中，最新著作請見 Google Scholar。",
+        "The full list is being compiled. See Google Scholar for recent work.") + '</p><a class="btn btn-line" href="' + esc(L.scholar) +
+      '" rel="noopener" target="_blank">Google Scholar</a></div>' +
+      years.map(function (y) {
+        return '<div class="pub-year"><h2>' + esc(y) + '</h2><ol class="pubs">' + pubs.filter(function (x) { return x.year === y; }).map(function (x) {
+          var title = x.link ? '<a href="' + esc(x.link) + '" rel="noopener">' + esc(x.title) + "</a>" : esc(x.title);
+          return '<li><p class="pub-title" lang="en">' + title + '</p><p class="pub-meta">' + esc(x.authors) +
+            (x.venue ? ". <em>" + esc(x.venue) + "</em>" : "") + "</p>" +
+            (x.note ? '<span class="badge">' + T(x.note) + "</span>" : "") + "</li>";
+        }).join("") + "</ol></div>";
+      }).join("") + "</div></section>" +
+      '<section class="section alt" id="honors"><div class="wrap"><h2 class="h2">' + u("榮譽與獎項", "Honors and awards") + "</h2>" +
+      honorRows(L.honors) + "</div></section>";
   }
 
-  if (page === "courses") {
-    main.innerHTML = pageHead({
-      zh: "葉樹開教授於材料系開設的課程。",
-      en: "Courses taught by Prof. Yeh in the Department of Materials Science and Engineering.",
-    }) + section(L.courses.map(function (c) {
-      return '<article class="course"><h2>' + zh(c.name.zh) + en(c.name.en) + "</h2>" + para(c.desc) +
-        (c.term ? '<p class="term">' + bi(c.term) + "</p>" : "") + "</article>";
-    }).join(""));
+  function courses() {
+    return pageHead("課程", "Teaching", { zh: "葉樹開教授於臺科大材料系開設的課程。", en: "Courses taught by Prof. Yeh in the Department of Materials Science and Engineering, NTUST." }) +
+      '<section class="section"><div class="wrap"><ul class="courses">' + L.courses.map(function (c) {
+        return "<li><h2>" + T(c.name) + "</h2>" + (lang === "zh" ? '<p class="course-en" lang="en">' + esc(c.name.en) + "</p>" : "") +
+          "<p>" + T(c.desc) + "</p>" + (c.term ? '<p class="term">' + T(c.term) + "</p>" : "") + "</li>";
+      }).join("") + "</ul></div></section>";
   }
 
-  if (page === "contact") {
+  function contact() {
     var c = L.contact;
-    function line(kz, ke, val) { return '<li><span class="k">' + zh(kz) + en(ke) + "</span>" + val + "</li>"; }
-    main.innerHTML = pageHead() + section(
-      '<ul class="contact-lines">' +
-      line("實驗室", "Lab", bi(c.lab)) +
-      line("教授辦公室", "Professor's office", bi(c.office)) +
-      line("地址", "Address", bi(c.address)) +
-      line("電子郵件", "Email", '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>") +
-      line("電話", "Phone", '<a href="tel:+886-2-2737-6518">' + esc(c.phone) + "</a>") +
-      line("材料系辦", "Department office", esc(c.deptPhone)) +
-      "</ul>" +
-      '<div class="join"><h2>' + zh("加入我們") + en("Join us") + "</h2>" + para(c.join) +
-      '<a class="btn" href="mailto:' + esc(c.email) + "?subject=" + encodeURIComponent("加入實驗室 Joining the lab") + '">' +
-      zh("寄信給葉老師") + en("Email Prof. Yeh") + "</a></div>" +
-      '<iframe class="map" src="' + esc(c.mapEmbed) + '" loading="lazy" title="臺科大工程一館位置地圖 Map of NTUST Engineering Building 1" referrerpolicy="no-referrer-when-downgrade"></iframe>'
-    );
+    function row(kz, ke, v) { return "<div><dt>" + u(kz, ke) + "</dt><dd>" + v + "</dd></div>"; }
+    return pageHead("聯絡", "Contact") +
+      '<section class="section"><div class="wrap contact-grid">' +
+      '<dl class="facts contact-facts">' +
+      row("實驗室", "Lab", T(c.lab)) +
+      row("教授辦公室", "Professor's office", T(c.office)) +
+      row("地址", "Address", T(c.address)) +
+      row("電子郵件", "Email", '<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a>") +
+      row("電話", "Phone", '<a href="tel:+886227376518">' + esc(c.phone) + "</a>") +
+      row("材料系辦", "Department office", esc(c.deptPhone)) +
+      "</dl>" +
+      '<iframe class="map" src="' + esc(c.mapEmbed) + '" loading="lazy" title="' + u("臺科大工程一館位置地圖", "Map of NTUST Engineering Building 1") +
+      '" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
+      "</div></section>" + joinBand();
+  }
+
+  var PAGES = { home: home, research: research, members: members, publications: publications, courses: courses, contact: contact };
+
+  // ---------- 渲染 ----------
+  function render() {
+    document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+    var n = NAV.filter(function (x) { return x[0] === page; })[0] || NAV[0];
+    document.title = (page === "home" ? "" : u(n[1], n[2]) + "｜") + t(L.name);
+    var skip = document.querySelector(".skip-link");
+    if (skip) skip.textContent = lang === "zh" ? "跳至主要內容" : "Skip to content";
+    document.getElementById("site-header").innerHTML = header();
+    document.getElementById("main").innerHTML = (PAGES[page] || home)();
+    document.getElementById("site-footer").innerHTML = footer();
+  }
+
+  function setNav(open) {
+    var nav = document.getElementById("site-nav"), tg = document.querySelector(".nav-toggle");
+    if (!nav || !tg) return;
+    nav.classList.toggle("open", open);
+    tg.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("button") : null;
+    var nav = document.getElementById("site-nav");
+    if (el && el.classList.contains("lang-btn")) {
+      lang = el.getAttribute("data-lang");
+      try { localStorage.setItem("lab-lang", lang); } catch (err) {}
+      render();
+      var b = document.querySelector(".lang-btn");
+      if (b) b.focus();
+      return;
+    }
+    if (el && el.classList.contains("nav-toggle")) { setNav(!nav.classList.contains("open")); return; }
+    if (el && el.classList.contains("refoam")) {
+      var box = document.getElementById("micro");
+      var old = box.querySelector("svg.foam");
+      var tmp = document.createElement("div");
+      tmp.innerHTML = foamSVG({ w: 720, h: 560, count: 150, rMin: 7, rMax: 70, wall: 3.2, seed: (Math.random() * 1e9) | 0, animate: true });
+      box.replaceChild(tmp.firstChild, old);
+      return;
+    }
+    if (nav && nav.classList.contains("open") && !nav.contains(e.target)) setNav(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    var nav = document.getElementById("site-nav");
+    if (e.key === "Escape" && nav && nav.classList.contains("open")) {
+      setNav(false);
+      document.querySelector(".nav-toggle").focus();
+    }
+  });
+
+  render();
+  // 內容由 JS 產生，載入後補做錨點捲動
+  if (location.hash) {
+    var target = document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView();
   }
 })();
