@@ -167,27 +167,37 @@
         '<text x="168" y="196" class="a-label">γ̇</text><text x="16" y="100" class="a-label">η</text>');
     },
     package: function () {
-      // 焊球（C4 bump）上端接晶片底部的焊墊、下端接基板焊墊，呈桶狀；底部填充膠填滿其間空隙
-      var bumps = "", pads = "", r = rng(3), pores = "", top = 108, bot = 132;
-      for (var i = 0; i < 8; i++) {
-        var x = 76 + i * 24;
-        bumps += '<path class="a-fill" d="M' + (x - 5) + " " + top + " C " + (x - 10) + " " + (top + 5) + ", " + (x - 10) + " " + (bot - 5) + ", " + (x - 5) + " " + bot +
-          " H " + (x + 5) + " C " + (x + 10) + " " + (bot - 5) + ", " + (x + 10) + " " + (top + 5) + ", " + (x + 5) + " " + top + ' Z"/>';
-        pads += '<rect class="a-pad" x="' + (x - 7) + '" y="' + (top - 2) + '" width="14" height="2"/>' +
-          '<rect class="a-pad" x="' + (x - 7) + '" y="' + bot + '" width="14" height="2"/>';
+      // 覆晶球柵陣列（FCBGA）截面：散熱蓋／導熱介面材料／晶片／C4 凸塊＋底部填充膠／多層基板／BGA 錫球／電路板
+      // 焊點在回焊與組裝後受壓，呈中間外凸的扁桶狀（寬大於高），上下與焊墊完整接觸
+      function joint(x, top, bot, hc, hb) {
+        var h = bot - top, k = h * 0.22, w = hb * 1.18;
+        return '<path class="a-fill" d="M' + (x - hc) + " " + top +
+          " C " + (x - w) + " " + (top + k) + ", " + (x - w) + " " + (bot - k) + ", " + (x - hc) + " " + bot +
+          " H " + (x + hc) + " C " + (x + w) + " " + (bot - k) + ", " + (x + w) + " " + (top + k) + ", " + (x + hc) + " " + top + ' Z"/>';
       }
-      // 底膠中的孔洞：只放在焊球之間的空隙與兩側圓角
-      for (var k = 0; k < 90; k++) {
-        var px = 66 + r() * 188, off = ((px - 76) % 24 + 24) % 24;
-        if (off < 10.5 || off > 13.5) continue;
-        pores += '<circle cx="' + px.toFixed(1) + '" cy="' + (113 + r() * 14).toFixed(1) + '" r="' + (0.9 + r() * 0.8).toFixed(1) + '"/>';
-      }
-      return svgWrap(
-        '<rect class="a-panel" x="20" y="' + bot + '" width="280" height="30" rx="2"/>' +
-        '<path class="a-under" d="M52 ' + bot + " L64 " + top + " H256 L268 " + bot + ' Z"/>' +
-        '<g class="a-pores">' + pores + "</g>" + pads + bumps +
-        '<rect class="a-die" x="64" y="64" width="192" height="' + (top - 64) + '" rx="2"/>' +
-        '<path class="a-faint-line" d="M30 172 H290"/>');
+      function pad(x, y, hw) { return '<rect class="a-pad" x="' + (x - hw) + '" y="' + y + '" width="' + hw * 2 + '" height="2"/>'; }
+      var i, x, c4 = "", bga = "", pads = "", layers = "";
+      // C4 凸塊：晶片底 112 → 基板頂 124
+      for (i = 0; i < 8; i++) { x = 83 + i * 22; c4 += joint(x, 112, 124, 5, 8); pads += pad(x, 122, 7); }
+      // BGA 錫球：基板底 150 → 電路板頂 167
+      for (i = 0; i < 7; i++) { x = 58 + i * 34; bga += joint(x, 150, 167, 10, 13.5); pads += pad(x, 150, 12) + pad(x, 165, 12); }
+      // 基板內部銅層與導通孔
+      [130, 137, 144].forEach(function (y, j) {
+        for (var s = 0; s < 6; s++) {
+          var x0 = 38 + s * 42 + (j % 2) * 14;
+          layers += '<path d="M' + x0 + " " + y + " H " + Math.min(x0 + 26, 282) + '"/>';
+        }
+      });
+      [70, 126, 182, 238].forEach(function (vx) { layers += '<path d="M' + vx + ' 126 V 148"/>'; });
+      return svgWrap('<g transform="translate(0 -22)">' +
+        '<rect class="a-pcb" x="10" y="167" width="300" height="20" rx="1"/>' +
+        '<rect class="a-panel" x="30" y="124" width="260" height="26" rx="1"/>' +
+        '<g class="a-cu">' + layers + "</g>" +
+        '<path class="a-under" d="M52 124 Q70 123 72 96 V112 H248 V96 Q250 123 268 124 Z"/>' +
+        pads + c4 + bga +
+        '<rect class="a-die" x="72" y="72" width="176" height="40" rx="1"/>' +
+        '<rect class="a-tim" x="72" y="66" width="176" height="6"/>' +
+        '<path class="a-lid" d="M30 124 V58 H290 V124 H282 V66 H38 V124 Z"/></g>');
     },
   };
   function art(k) { return ART[k] ? ART[k]() : ""; }
