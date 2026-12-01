@@ -167,7 +167,7 @@
         '<text x="168" y="196" class="a-label">γ̇</text><text x="16" y="100" class="a-label">η</text>');
     },
     package: function () {
-      // 模封覆晶封裝截面：模封材料（含二氧化矽填料）／晶片／C4 凸塊＋底部填充膠／多層基板／BGA 錫球／電路板
+      // 模封覆晶封裝截面：模封材料／晶片／C4 凸塊＋底部填充膠／多層基板／BGA 錫球／電路板
       // 焊點在回焊與組裝後受壓，呈中間外凸的扁桶狀（寬大於高），上下與焊墊完整接觸
       function joint(x, top, bot, hc, hb) {
         var h = bot - top, k = h * 0.22, w = hb * 1.18;
@@ -189,19 +189,11 @@
         }
       });
       [70, 126, 182, 238].forEach(function (vx) { layers += '<path d="M' + vx + ' 126 V 148"/>'; });
-      // 模封材料中的球形二氧化矽填料（大小不一）
-      var fill = "", fr = rng(11);
-      for (i = 0; i < 260; i++) {
-        var fx = 32 + fr() * 256, fy = 62 + fr() * 60, rr = 0.8 + Math.pow(fr(), 2) * 2.6;
-        if (fx > 70 && fx < 250 && fy > 78) continue; // 晶片與底膠區域不畫
-        fill += '<circle cx="' + fx.toFixed(1) + '" cy="' + fy.toFixed(1) + '" r="' + rr.toFixed(1) + '"/>';
-      }
       return svgWrap('<g transform="translate(0 -24)">' +
         '<rect class="a-pcb" x="10" y="167" width="300" height="20" rx="1"/>' +
         '<rect class="a-panel" x="30" y="124" width="260" height="26" rx="1"/>' +
         '<g class="a-cu">' + layers + "</g>" +
         '<rect class="a-mold" x="30" y="60" width="260" height="64"/>' +
-        '<g class="a-filler">' + fill + "</g>" +
         '<path class="a-under" d="M54 124 Q70 123 72 98 V112 H248 V98 Q250 123 266 124 Z"/>' +
         pads + c4 + bga +
         '<rect class="a-die" x="72" y="80" width="176" height="32" rx="1"/></g>');

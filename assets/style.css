@@ -231,7 +231,6 @@ svg.art { display: block; width: 100%; height: 100%; }
 .art .a-pcb { fill: var(--accent-soft); stroke: var(--ink-2); stroke-width: 1; }
 .art .a-cu path { fill: none; stroke: var(--muted); stroke-width: 1.6; }
 .art .a-mold { fill: color-mix(in srgb, var(--ink-2) 30%, var(--surface)); }
-.art .a-filler circle { fill: var(--surface); opacity: .6; }
 .tile-art svg.foam, .topic-art svg.foam { display: block; width: 100%; height: 100%; }
 
 /* ---------- 首頁：關於、主持人、榮譽 ---------- */
